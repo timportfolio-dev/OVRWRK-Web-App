@@ -1,0 +1,21 @@
+# Node.js
+node_modules/
+dist/
+build/
+.cache/
+*.log
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.*
+
+# Large/Temp
+backend/temp/

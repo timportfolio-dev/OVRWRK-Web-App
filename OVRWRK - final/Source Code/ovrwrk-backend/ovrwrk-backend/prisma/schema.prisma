@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  user_id      Int      @id @default(autoincrement())
+  name         String
+  email        String?  @unique
+  streetNumber String?
+  streetName   String?
+  city         String?
+  zip          String?
+  province     String?
+  password     String
+  createdOn    DateTime @default(now())
+  rewardPoints Int      @default(0)
+  Cart         Cart[]
+}
+
+model Category {
+  category_id Int       @id @default(autoincrement())
+  name        String
+  Product     Product[]
+}
+
+model Size {
+  size_id     Int           @id @default(autoincrement())
+  size        String        @unique
+  name        String?
+  ProductSize ProductSize[]
+}
+
+model Product {
+  product_id   Int           @id @default(autoincrement())
+  category_id  Int
+  name         String
+  description  String?
+  price        Float
+  promotion_id Int?
+  imageUrl     String?       @db.VarChar(2048)
+  CartItem     CartItem[]
+  Category     Category      @relation(fields: [category_id], references: [category_id])
+  Promotion    Promotion?    @relation(fields: [promotion_id], references: [promotion_id])
+  ProductSize  ProductSize[]
+
+  @@index([category_id], map: "Product_category_id_fkey")
+  @@index([promotion_id], map: "Product_promotion_id_fkey")
+  @@fulltext([name], map: "ft_product_name")
+}
+
+model Order {
+  order_id      Int      @id @default(autoincrement())
+  cart_id       Int      @unique
+  orderDate     DateTime @default(now())
+  amount        Float
+  paymentStatus String
+  orderStatus   String
+  Cart          Cart     @relation(fields: [cart_id], references: [cart_id])
+}
+
+model Cart {
+  cart_id    Int        @id @default(autoincrement())
+  user_id    Int
+  createdOn  DateTime   @default(now())
+  itemsCount Int        @default(0)
+  status     String
+  User       User       @relation(fields: [user_id], references: [user_id])
+  CartItem   CartItem[]
+  Order      Order?
+
+  @@index([user_id], map: "Cart_user_id_fkey")
+}
+
+model CartItem {
+  cart_id         Int
+  product_id      Int  @map("product_id")
+  product_size_id Int
+  quantity        Int
+
+  Cart        Cart        @relation(fields: [cart_id],         references: [cart_id])
+  Product     Product     @relation(fields: [product_id],      references: [product_id])
+  ProductSize ProductSize @relation(fields: [product_size_id], references: [id])
+
+  @@id([cart_id, product_id, product_size_id])
+  @@index([product_id])
+  @@index([product_size_id])
+}
+
+
+model ProductSize {
+  id         Int        @id @default(autoincrement())
+  product_id Int
+  size_id    Int
+  stock      Int        @default(0)
+  Product    Product    @relation(fields: [product_id], references: [product_id], onDelete: Cascade)
+  Size       Size       @relation(fields: [size_id], references: [size_id])
+  CartItem   CartItem[]
+
+  @@unique([product_id, size_id], map: "uq_product_size")
+  @@index([product_id])
+  @@index([size_id])
+}
+
+model Promotion {
+  promotion_id Int       @id @default(autoincrement())
+  description  String
+  discount     Float
+  effectiveOn  DateTime
+  expiresOn    DateTime?
+  Product      Product[]
+}
